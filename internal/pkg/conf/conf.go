@@ -14,6 +14,7 @@ type General struct {
 	Layer         string `def:"top" valid:"background,bottom,top,overlay"`
 	Exclusive     bool   `def:"true"`
 	SmartView     bool   `def:"false"`
+	SmartViewMode string `def:"layer" valid:"layer,hide"`
 	Position      string `def:"bottom" valid:"top,bottom,left,right"`
 	AutoHideDelay int    `def:"400"`
 	SystemGapUsed bool   `def:"true"`

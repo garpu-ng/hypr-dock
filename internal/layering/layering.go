@@ -99,7 +99,15 @@ func (c *Control) SetPosition() {
 }
 
 func (c *Control) smart() {
-	layershell.SetLayer(c.window, c.layers["bottom"])
+	if c.hideMode() {
+		// Hidden until the pointer reaches the screen edge. Unmapping (rather
+		// than lowering the layer) lets Hyprland animate it in and out, e.g.
+		// with a layer rule: animation = "slide bottom".
+		layershell.SetLayer(c.window, c.layers["top"])
+		c.hideTimer.Run(c.settings.AutoHideDelay, func() { c.setShown(false) })
+	} else {
+		layershell.SetLayer(c.window, c.layers["bottom"])
+	}
 
 	da, err := detectzone.New(c.window, c.settings)
 	if err == nil {
@@ -152,6 +160,10 @@ func (c *Control) SendUnfocus() {
 	}
 
 	c.hideTimer.Run(c.settings.AutoHideDelay, func() {
+		if c.hideMode() {
+			c.setShown(false)
+			return
+		}
 		layershell.SetLayer(c.window, layershell.LAYER_SHELL_LAYER_BOTTOM)
 	})
 }
@@ -162,7 +174,30 @@ func (c *Control) SendFocus() {
 	}
 
 	c.hideTimer.Stop()
+	if c.hideMode() {
+		c.setShown(true)
+		return
+	}
 	layershell.SetLayer(c.window, c.layers["top"])
+}
+
+func (c *Control) hideMode() bool {
+	return c.settings.SmartView && c.settings.SmartViewMode == "hide"
+}
+
+// setShown maps or unmaps the dock on the GTK main thread (the hide timer
+// fires on its own goroutine).
+func (c *Control) setShown(shown bool) {
+	glib.IdleAdd(func() {
+		if c.window.GetVisible() == shown {
+			return
+		}
+		if shown {
+			c.window.ShowAll()
+		} else {
+			c.window.Hide()
+		}
+	})
 }
 
 func (c *Control) SetSpecial(is bool) {
