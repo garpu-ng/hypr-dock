@@ -37,7 +37,7 @@ func previewControl(item *item.Item, ctrl *defaultcontrol.Control, appState *sta
 	ctrl.ResetSingle(func() {
 		client, ok := utils.GetSingleValue(item.Windows)
 		if ok {
-			ipc.Hyprctl("dispatch focuswindow address:" + client.Address)
+			ipc.FocusWindow(client.Address)
 
 			showTimer.Stop()
 			if pv.GetActive() {

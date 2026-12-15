@@ -11,7 +11,8 @@ import (
 
 type gapsOut struct {
 	Option string `json:"option"`
-	Custom string `json:"custom"`
+	Custom string `json:"custom"` // older Hyprland
+	Css    string `json:"css"`    // newer Hyprland
 	Set    bool   `json:"set"`
 }
 
@@ -31,13 +32,17 @@ func GetGap() ([]int, error) {
 	}
 
 	if gapsVal.Custom == "" {
+		gapsVal.Custom = gapsVal.Css
+	}
+
+	if gapsVal.Custom == "" {
 		errorText := fmt.Sprintf("value \"%s\" is empty", option)
 		return nil, errors.New(errorText)
 	}
 
 	outValues := []int{}
 	gapsVal.Custom = strings.TrimSpace(gapsVal.Custom)
-	values := strings.Split(gapsVal.Custom, " ")
+	values := strings.Fields(gapsVal.Custom)
 	for _, value := range values {
 		intValue, err := strconv.ParseFloat(value, 64)
 		if err != nil {

@@ -1,8 +1,11 @@
 package ipc
 
 import (
+	"bufio"
+	"io"
 	"log"
 	"net"
+	"strings"
 	"time"
 )
 
@@ -11,46 +14,46 @@ func Hyprctl(cmd string) (response []byte, err error) {
 	if err != nil {
 		return nil, err
 	}
-
-	message := []byte(cmd)
-	_, err = conn.Write(message)
-	if err != nil {
-		return nil, err
-	}
-
-	response = make([]byte, 102400)
-	n, err := conn.Read(response)
-	if err != nil {
-		return nil, err
-	}
-
 	defer conn.Close()
 
-	return response[:n], nil
+	_, err = conn.Write([]byte(cmd))
+	if err != nil {
+		return nil, err
+	}
+
+	// Hyprland closes the socket after writing the full reply; read until EOF
+	// so large replies (e.g. many clients) are not truncated.
+	return io.ReadAll(conn)
 }
 
 func InitHyprEvents() {
 	for {
-		unixConnect, err := net.DialUnix("unix", nil, getUnixSock2Adress())
-		if err != nil {
-			log.Printf("Failed to connect to Unix socket: %v. Retrying in 5 seconds...", err)
-			time.Sleep(5 * time.Second)
-			continue
-		}
-		defer unixConnect.Close()
+		readHyprEvents()
+		log.Printf("Hyprland event socket closed. Reconnecting in 1 second...")
+		time.Sleep(time.Second)
+	}
+}
 
-		for {
-			buffer := make([]byte, 10240)
-			unixNumber, err := unixConnect.Read(buffer)
-			if err != nil {
-				log.Printf("Error reading from Unix socket: %v. Reconnecting...", err)
-				break
-			}
+func readHyprEvents() {
+	conn, err := net.DialUnix("unix", nil, getUnixSock2Adress())
+	if err != nil {
+		log.Printf("Failed to connect to Unix socket: %v", err)
+		time.Sleep(4 * time.Second)
+		return
+	}
+	defer conn.Close()
 
-			events := splitEvent(string(buffer[:unixNumber]))
-			for _, event := range events {
-				go DispatchEvent(event)
-			}
+	// Events are newline-terminated; scan line by line so an event split
+	// across two reads is not cut in half.
+	scanner := bufio.NewScanner(conn)
+	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
+	for scanner.Scan() {
+		event := strings.TrimSpace(scanner.Text())
+		if event != "" {
+			go DispatchEvent(event)
 		}
+	}
+	if err := scanner.Err(); err != nil {
+		log.Printf("Error reading from Unix socket: %v", err)
 	}
 }

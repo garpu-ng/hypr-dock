@@ -6,7 +6,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 func SearchClientByAddress(address string) (Client, error) {
@@ -59,18 +58,4 @@ func getUnixSock2Adress() (unixSock2Adress *net.UnixAddr) {
 		Name: filepath.Join(XDGRuntimeDirHypr, HIS, ".socket2.sock"),
 		Net:  "unix",
 	}
-}
-
-func splitEvent(multiLineEvent string) []string {
-	events := strings.Split(multiLineEvent, "\n")
-
-	var filteredEvents []string
-	for _, event := range events {
-		event = strings.TrimSpace(event)
-		if event != "" {
-			filteredEvents = append(filteredEvents, event)
-		}
-	}
-
-	return filteredEvents
 }

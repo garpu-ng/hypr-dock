@@ -57,8 +57,9 @@ func DispatchEvent(event string) {
 	em.mu.Lock()
 	defer em.mu.Unlock()
 
+	name, _, _ := strings.Cut(event, ">>")
 	for _, listener := range em.eventListeners {
-		if strings.Contains(event, listener.Event) && listener.running {
+		if name == listener.Event && listener.running {
 			listener.Handler(event)
 		}
 	}

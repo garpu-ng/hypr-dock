@@ -37,7 +37,7 @@ type Item struct {
 func New(className string, settings *settings.Settings, log hclog.Logger) (*Item, error) {
 	app, err := desktop.New(className)
 	if err != nil {
-		log.Error("Error reading desktop file", "error", err)
+		log.Warn("No desktop file found, using defaults", "className", className, "error", err)
 	}
 
 	orientation := gtk.ORIENTATION_VERTICAL
