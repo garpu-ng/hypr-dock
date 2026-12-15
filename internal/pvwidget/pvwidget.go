@@ -7,6 +7,8 @@ import (
 	"hypr-dock/internal/pkg/utils"
 	"hypr-dock/internal/settings"
 	"hypr-dock/pkg/ipc"
+	"os"
+	"path/filepath"
 
 	"sync"
 
@@ -126,14 +128,7 @@ func (w *Widget) createWindowWidget(window *ipc.Client) error {
 	label.SetHExpand(true)
 	label.SetTooltipText(window.Title)
 
-	iconName := utils.GetFirstAvailableImage([]string{
-		"close",
-		"close-symbolic",
-		"window-close",
-		"window-close-symbolic",
-	})
-
-	closeBtn, err := gtk.ButtonNewFromIconName(iconName, gtk.ICON_SIZE_SMALL_TOOLBAR)
+	closeBtn, err := newCloseButton(w.settings.ThemeDir)
 	if err != nil {
 		return err
 	}
@@ -250,4 +245,29 @@ func (w *Widget) OnEmpty(handler func()) {
 
 func (w *Widget) GetClass() string {
 	return w.item.ClassName
+}
+
+// newCloseButton uses the theme's close.svg when it has one, so a theme can
+// match the close button to its look; otherwise the icon theme's close icon.
+func newCloseButton(themeDir string) (*gtk.Button, error) {
+	custom := filepath.Join(themeDir, "close.svg")
+	if _, err := os.Stat(custom); err == nil {
+		if image, err := utils.CreateImage0(custom, 16, false); err == nil {
+			button, err := gtk.ButtonNew()
+			if err != nil {
+				return nil, err
+			}
+			button.SetImage(image)
+			button.SetAlwaysShowImage(true)
+			return button, nil
+		}
+	}
+
+	iconName := utils.GetFirstAvailableImage([]string{
+		"close",
+		"close-symbolic",
+		"window-close",
+		"window-close-symbolic",
+	})
+	return gtk.ButtonNewFromIconName(iconName, gtk.ICON_SIZE_SMALL_TOOLBAR)
 }
