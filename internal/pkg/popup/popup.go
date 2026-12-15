@@ -162,3 +162,9 @@ func (p *Popup) initLayerShell() {
 	layershell.SetLayer(p.win, layershell.LAYER_SHELL_LAYER_TOP)
 	layershell.SetExclusiveZone(p.win, -1)
 }
+
+// Holds reports whether content is the widget the popup currently shows (or
+// last showed). The popup owns that widget and destroys it itself.
+func (p *Popup) Holds(content gtk.IWidget) bool {
+	return p.content != nil && p.content == content
+}

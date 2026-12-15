@@ -157,6 +157,10 @@ func (pv *PV) show(item *item.Item) {
 	})
 
 	widget.OnReady(func(w, h int) {
+		if pv.isStale(widget) {
+			return
+		}
+
 		pv.popup.SetWinCallBack(func(window *gtk.Window) error {
 			return pv.popupWinSet(window)
 		})
@@ -216,6 +220,10 @@ func (pv *PV) change(item *item.Item) {
 	})
 
 	widget.OnReady(func(w, h int) {
+		if pv.isStale(widget) {
+			return
+		}
+
 		pv.popup.SetWinMoveCallBack(func(window *gtk.Window) error {
 			window.Resize(w, h+5)
 			return nil
@@ -231,6 +239,27 @@ func (pv *PV) change(item *item.Item) {
 
 func (pv *PV) hide() {
 	pv.popup.Close()
+	pv.widget = nil
+}
+
+// isStale reports whether a preview widget finished capturing after it stopped
+// being the current one: the preview was hidden, or the pointer moved on to
+// another app. Its window capture is asynchronous, so this happens whenever the
+// pointer moves faster than the capture. Showing it anyway would reopen a
+// hidden popup, or put a widget that popup.Set already destroyed back into the
+// popup and crash in gtk_widget_show_all (lotos-linux/hypr-dock#42).
+// A stale widget is destroyed here, which also stops its capture stream.
+func (pv *PV) isStale(widget *pvwidget.Widget) bool {
+	if pv.widget == widget && pv.GetActive() {
+		return false
+	}
+
+	pv.log.Debug("Dropping stale preview", "class", widget.GetClass())
+	if pv.popup.Holds(widget) {
+		return true
+	}
+	widget.Destroy()
+	return true
 }
 
 func (pv *PV) popupWinSet(w *gtk.Window) error {
